@@ -1,4 +1,7 @@
 export default {
+  'Agent column width': 'Largeur de la colonne des agents',
+  'Drag or use Left and Right arrow keys to resize the agent column':
+    'Faites glisser ou utilisez les flèches gauche et droite pour redimensionner la colonne des agents',
   'This pin list is full. Unpin an item and try again.':
     'Cette liste est pleine. Désépinglez un élément, puis réessayez.',
   'Could not save this preference. Try again.': 'Impossible d’enregistrer ce réglage. Réessayez.',

@@ -32,6 +32,10 @@ session identity can show observed states, but cannot be resumed by this plugin.
 
 - Search by name, identity or workspace.
 - Select a lane or state for details; copy its identity from the detail panel.
+- Drag the divider beside the agent names to resize that column, or focus it and
+  use Left/Right (8 px), Shift+Left/Right (32 px), Home or End. Escape cancels a
+  drag. The chosen width is remembered when the view reopens; narrow sidebars
+  temporarily clamp it to leave space for the timeline and restore it on widening.
   The lane label uses state intervals in the selected window. “Last: Done” gives
   the last observed state when coverage ends before the right edge. If later intervals
   in the window were omitted, “Last retained: Done” identifies the last available

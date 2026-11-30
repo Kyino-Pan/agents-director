@@ -6,6 +6,7 @@ test('preferences restore valid fields, reject invalid values and preserve unrel
   const data = new Map([
     ['view:window-hours', -1],
     ['view:compact-lanes', true],
+    ['view:lane-width', 900],
     ['activity-v1:head', { version: 1 }]
   ])
   const storage = {
@@ -16,12 +17,14 @@ test('preferences restore valid fields, reject invalid values and preserve unrel
   assert.equal(state.hours, 24)
   assert.equal(state.hideShortTasks, true)
   assert.equal(state.compactLanes, true)
-  state.set({ hours: 6, compactLanes: false, hideShortTasks: false })
+  assert.equal(state.laneWidth, null)
+  state.set({ hours: 6, compactLanes: false, hideShortTasks: false, laneWidth: 360 })
   await state.flush()
   const restored = await loadViewPreferences(storage)
   assert.equal(restored.hours, 6)
   assert.equal(restored.hideShortTasks, false)
   assert.equal(restored.compactLanes, false)
+  assert.equal(restored.laneWidth, 360)
   assert.deepEqual(data.get('activity-v1:head'), { version: 1 })
 })
 

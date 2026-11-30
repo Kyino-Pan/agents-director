@@ -39,7 +39,8 @@ before(async () => {
       '/timeline-evidence.mjs': ['timeline-evidence.mjs', 'text/javascript'],
       '/shared-preferences.mjs': ['shared-preferences.mjs', 'text/javascript'],
       '/view-preferences.mjs': ['view-preferences.mjs', 'text/javascript'],
-      '/view-window.mjs': ['view-window.mjs', 'text/javascript']
+      '/view-window.mjs': ['view-window.mjs', 'text/javascript'],
+      '/lane-width.mjs': ['lane-width.mjs', 'text/javascript']
     }
     const entry = files[request.url]
     if (!entry) {

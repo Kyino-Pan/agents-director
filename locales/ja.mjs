@@ -1,4 +1,7 @@
 export default {
+  'Agent column width': 'エージェント列の幅',
+  'Drag or use Left and Right arrow keys to resize the agent column':
+    'ドラッグまたは左右の矢印キーでエージェント列の幅を調整',
   'This pin list is full. Unpin an item and try again.':
     'このリストはいっぱいです。項目のピン留めをひとつ解除して、もう一度お試しください。',
   'Could not save this preference. Try again.':

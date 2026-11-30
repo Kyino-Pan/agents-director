@@ -1,13 +1,17 @@
 import { languages } from './shared-preferences.mjs'
+import { MIN_LANE_WIDTH, MAX_LANE_WIDTH } from './lane-width.mjs'
 const KEYS = {
   hours: 'view:window-hours',
   compactLanes: 'view:compact-lanes',
   hideShortTasks: 'view:hide-short-tasks',
-  language: 'view:language'
+  language: 'view:language',
+  laneWidth: 'view:lane-width'
 }
 function valid(key, value) {
   if (key === 'hours') return Number.isFinite(value) && value >= 1 / 60 && value <= 168
   if (key === 'language') return languages.includes(value)
+  if (key === 'laneWidth')
+    return Number.isFinite(value) && value >= MIN_LANE_WIDTH && value <= MAX_LANE_WIDTH
   return typeof value === 'boolean'
 }
 
@@ -21,7 +25,8 @@ export async function loadViewPreferences(
     hours: 24,
     compactLanes: false,
     hideShortTasks: true,
-    language: 'auto'
+    language: 'auto',
+    laneWidth: null
   }
   await Promise.all(
     Object.entries(KEYS).map(async ([key, storedKey]) => {

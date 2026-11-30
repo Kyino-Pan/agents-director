@@ -317,9 +317,43 @@ input::placeholder {
   border-top: 1px solid var(--orca-border);
 }
 .chart-grid {
+  position: relative;
   display: grid;
   grid-template-columns: var(--lane-width) minmax(0, 1fr);
   min-height: 100%;
+}
+.lane-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--lane-width) - 5px);
+  width: 10px;
+  z-index: 6;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.lane-resizer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 2px;
+}
+.lane-resizer:hover::after,
+.lane-resizer:focus-visible::after,
+.resizing-lanes .lane-resizer::after {
+  background: var(--orca-ring);
+}
+.lane-resizer:focus-visible {
+  outline: 2px solid var(--orca-ring);
+  outline-offset: -2px;
+}
+.resizing-lanes,
+.resizing-lanes * {
+  cursor: col-resize !important;
+  user-select: none !important;
 }
 .labels {
   position: sticky;

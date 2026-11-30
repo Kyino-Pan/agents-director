@@ -1,4 +1,7 @@
 export default {
+  'Agent column width': '에이전트 열 너비',
+  'Drag or use Left and Right arrow keys to resize the agent column':
+    '드래그하거나 왼쪽 및 오른쪽 화살표 키로 에이전트 열 너비 조정',
   'This pin list is full. Unpin an item and try again.':
     '이 고정 목록이 가득 찼습니다. 항목 하나를 고정 해제한 후 다시 시도하세요.',
   'Could not save this preference. Try again.': '설정을 저장할 수 없습니다. 다시 시도하세요.',

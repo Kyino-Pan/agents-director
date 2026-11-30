@@ -1,4 +1,7 @@
 export default {
+  'Agent column width': '代理名单列宽',
+  'Drag or use Left and Right arrow keys to resize the agent column':
+    '拖动或使用左右方向键调整代理名单列宽',
   'This pin list is full. Unpin an item and try again.':
     '此置顶列表已满，请先取消该列表中一项的置顶，再重试。',
   'Could not save this preference. Try again.': '无法保存此偏好设置，请重试。',

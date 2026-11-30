@@ -20,6 +20,7 @@ import { installActivityActions, renderSources } from './panel-actions.mjs'
 import { createLaneMotion, spawnPath, messagePath } from './lane-motion.mjs'
 import { loadViewPreferences } from './view-preferences.mjs'
 import { viewWindow } from './view-window.mjs'
+import { installLaneWidth } from './lane-width.mjs'
 
 const HOUR = 3_600_000
 const ROW = 32
@@ -135,6 +136,16 @@ const laneEvidence = new Map()
 let gestureAgents = null
 let gestureTimer
 const laneMotion = createLaneMotion($('lanes'), $('chart'))
+const laneWidth = installLaneWidth({
+  grid: $('chart-grid'),
+  handle: $('lane-resizer'),
+  viewport: $('chart-scroll'),
+  preferences,
+  render() {
+    panRendering = true
+    render()
+  }
+})
 
 function node(tag, className, text) {
   const element = document.createElement(tag)
@@ -356,10 +367,12 @@ function drawPan(at) {
   }
   lastPanFrame = at
   draw()
-  if (!gestureAgents && displayedViewRevision === viewRevision) panRendering = false
+  if (!gestureAgents && !laneWidth.dragging && displayedViewRevision === viewRevision)
+    panRendering = false
 }
 
 function draw() {
+  laneWidth.apply()
   if (!displayed) {
     return
   }
@@ -505,6 +518,7 @@ function draw() {
   }
   $('empty').hidden = true
   $('chart-scroll').hidden = false
+  laneWidth.apply()
   renderedWidth = $('chart-scroll').clientWidth
   renderedHeight = $('chart-scroll').clientHeight
   height = Math.max(height, $('chart-scroll').clientHeight - 34)
@@ -1146,6 +1160,10 @@ function holdLanesDuringGesture() {
 $('chart-scroll').addEventListener(
   'wheel',
   (event) => {
+    if (laneWidth.dragging) {
+      event.preventDefault()
+      return
+    }
     if (!displayed) {
       return
     }
@@ -1266,6 +1284,7 @@ window.addEventListener(
     resize.disconnect()
     cancelAnimationFrame(resizeFrame)
     laneMotion.dispose()
+    laneWidth.dispose()
     void preferences.flush()
     subscription?.dispose()
   },

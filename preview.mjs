@@ -34,7 +34,8 @@ export async function startPreview({ port = 0 } = {}) {
     'shared-preferences.mjs': ['shared-preferences.mjs', 'text/javascript'],
     'panel.fixture.mjs': ['panel.fixture.mjs', 'text/javascript'],
     'view-preferences.mjs': ['view-preferences.mjs', 'text/javascript'],
-    'view-window.mjs': ['view-window.mjs', 'text/javascript']
+    'view-window.mjs': ['view-window.mjs', 'text/javascript'],
+    'lane-width.mjs': ['lane-width.mjs', 'text/javascript']
   }
   const themeSource = await readFile(new URL('./assets/preview-theme.css', import.meta.url), 'utf8')
   const themeNames = [

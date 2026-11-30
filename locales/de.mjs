@@ -1,4 +1,7 @@
 export default {
+  'Agent column width': 'Breite der Agentenspalte',
+  'Drag or use Left and Right arrow keys to resize the agent column':
+    'Ziehen oder die linke und rechte Pfeiltaste verwenden, um die Agentenspalte anzupassen',
   'This pin list is full. Unpin an item and try again.':
     'Diese Liste ist voll. Lösen Sie die Anheftung eines Eintrags und versuchen Sie es erneut.',
   'Could not save this preference. Try again.':

@@ -119,7 +119,7 @@
           <p>Reading observed history.</p>
         </div>
         <div id="chart-scroll" class="chart-scroll scrollbar-editor" hidden>
-          <div class="chart-grid">
+          <div id="chart-grid" class="chart-grid">
             <div class="labels">
               <div class="label-heading">AGENTS</div>
               <div id="lanes"></div>
@@ -136,6 +136,16 @@
                 aria-label="Activity segments, spawn connections and coordination messages"
               ></svg>
             </div>
+            <div
+              id="lane-resizer"
+              class="lane-resizer"
+              role="separator"
+              tabindex="0"
+              aria-label="Agent column width"
+              aria-orientation="vertical"
+              aria-controls="lanes plot"
+              title="Drag or use Left and Right arrow keys to resize the agent column"
+            ></div>
           </div>
         </div>
       </section>
