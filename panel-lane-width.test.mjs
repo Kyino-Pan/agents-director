@@ -180,6 +180,63 @@ test('Escape, pointer cancellation, lost capture and window blur restore the cho
   }
 })
 
+test('divider pointer and keyboard focus use one line in both themes and layouts', async () => {
+  for (const dark of [false, true]) {
+    for (const width of [360, 1100]) {
+      const { page, errors } = await pageFor({ dark, width })
+      try {
+        const divider = page.locator('#lane-resizer')
+        const singleLine = async () => {
+          const style = await divider.evaluate((el) => ({
+            outline: getComputedStyle(el).outlineStyle,
+            shadow: getComputedStyle(el).boxShadow,
+            hitWidth: el.getBoundingClientRect().width,
+            lineWidth: getComputedStyle(el, '::after').width,
+            lineColor: getComputedStyle(el, '::after').backgroundColor
+          }))
+          assert.equal(style.outline, 'none')
+          assert.equal(style.shadow, 'none')
+          assert.equal(style.hitWidth, 10)
+          assert.equal(style.lineWidth, '2px')
+          assert.notEqual(style.lineColor, 'rgba(0, 0, 0, 0)')
+        }
+        const { x, y } = await dragFrom(page)
+        await singleLine()
+        await page.mouse.up()
+        await page.mouse.move(20, 20)
+        await singleLine()
+        await page.mouse.move(x, y)
+        await page.mouse.down()
+        await page.mouse.move(x - 20, y, { steps: 8 })
+        await singleLine()
+        await page.mouse.up()
+        await singleLine()
+        await page.locator('#search').click()
+        for (let i = 0; i < 100; i++) {
+          await page.keyboard.press('Tab')
+          if (await divider.evaluate((el) => el === document.activeElement)) break
+        }
+        assert.equal(await divider.evaluate((el) => el.matches(':focus-visible')), true)
+        await singleLine()
+        await page.keyboard.press('ArrowLeft')
+        await singleLine()
+        await page.keyboard.press('Shift+Tab')
+        assert.equal(await divider.evaluate((el) => el === document.activeElement), false)
+        assert.equal(
+          await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle),
+          'solid'
+        )
+        await page.keyboard.press('Tab')
+        assert.equal(await divider.evaluate((el) => el === document.activeElement), true)
+        await singleLine()
+        assert.deepEqual(errors, [])
+      } finally {
+        await page.close()
+      }
+    }
+  }
+})
+
 test('ordinary and compact layouts keep both edge endpoints and complete bars aligned in each theme', async () => {
   for (const dark of [false, true]) {
     const { page, errors } = await pageFor({ dark, data: snapshot })

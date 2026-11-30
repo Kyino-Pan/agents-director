@@ -347,8 +347,8 @@ input::placeholder {
   background: var(--orca-ring);
 }
 .lane-resizer:focus-visible {
-  outline: 2px solid var(--orca-ring);
-  outline-offset: -2px;
+  /* The center line above also marks keyboard focus within the wider hit area. */
+  outline: none;
 }
 .resizing-lanes,
 .resizing-lanes * {
