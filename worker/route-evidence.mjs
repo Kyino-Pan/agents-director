@@ -28,6 +28,7 @@ const kept = new Set([
 // Recognize only these literal launcher spellings; never read or expand the environment.
 const executable =
   /^(?:orca|"\$ORCA_CLI_BIN_DIR\/orca"|"\$(?:ORCA_CLI_COMMAND|\{ORCA_CLI_COMMAND:-orca\})")(?=[ \t])/
+const displayTail = /[ \t]+2>&1[ \t]+\|[ \t]+tail[ \t]+-40[ \t]*$/
 
 export function actionOf(event) {
   if (
@@ -37,9 +38,9 @@ export function actionOf(event) {
     return
   const input = event.input?.command ?? event.input?.cmd
   if (typeof input !== 'string' || input.length > 65536) return
-  // One final stderr-to-stdout duplication changes no command or argument. Other
-  // redirects and shell operators still fail the word grammar below.
-  const command = input.replace(/[ \t]+2>&1[ \t]*$/, '')
+  // Only the observed static display suffix is eligible; its action is checked below.
+  const tailed = displayTail.test(input)
+  const command = tailed ? input.replace(displayTail, '') : input.replace(/[ \t]+2>&1[ \t]*$/, '')
   const prefix = executable.exec(command)
   if (!prefix) return
   const words = []
@@ -82,6 +83,15 @@ export function actionOf(event) {
   const [, verb] = path
   const allowed = flagsFor[path.join(' ')]?.split(' ')
   if (!allowed || path.length !== 2) return
+  if (
+    tailed &&
+    (event.agent !== 'claude' ||
+      event.tool !== 'Bash' ||
+      verb !== 'worker-start' ||
+      !flags.has('--json') ||
+      flags.has('--terminal'))
+  )
+    return
   for (const name of flags.keys()) if (name !== '--environment' && !allowed.includes(name)) return
   if (flags.has('--environment') && flags.get('--environment') !== 'local') return
   const target = flags.get('--to')
@@ -110,7 +120,8 @@ export function actionOf(event) {
     target,
     attached: flags.get('--terminal'),
     json: flags.has('--json'),
-    full: flags.has('--full')
+    full: flags.has('--full'),
+    ...(tailed && { displayTail: true })
   }
 }
 
@@ -247,7 +258,13 @@ export function receiptOf(action, event) {
     if (result?.success !== true || (result.error != null && result.error !== '')) return
     output = result.output
   }
-  if (typeof output !== 'string' || output.length > 262144 || event.output?.is_error) return
+  if (
+    typeof output !== 'string' ||
+    output.length > 262144 ||
+    event.output?.is_error ||
+    event.output?.interrupted
+  )
+    return
   if (!action.json) {
     if (action.verb === 'worker-start') return plainWorkerReceipt(output)
     if (action.verb === 'send' || action.verb === 'reply') {
@@ -303,7 +320,12 @@ export function receiptOf(action, event) {
     )
       return { terminal: outcome.handle }
   }
-  if (action.verb === 'worker-start') return readyWorker(r)
+  if (action.verb === 'worker-start') {
+    if (r.reused && !action.attached) return
+    if (action.displayTail && (r.mode !== 'terminal' || !/^task_[\da-z-]{1,128}$/i.test(r.taskId)))
+      return
+    return readyWorker(r)
+  }
 }
 
 const LIMIT = 512

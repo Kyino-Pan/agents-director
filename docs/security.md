@@ -40,9 +40,13 @@ handlers. Successful messages retain a message ID, session endpoints when known,
 stage and times. A verified child retains its parent ID and observed launch time.
 Only fixed launcher spellings are recognized; even `"${ORCA_CLI_COMMAND:-orca}"`
 is matched as text, without reading the environment or evaluating shell syntax.
-One final `2>&1` may combine that command's output; other redirections and compound
-commands remain excluded. Devin exec responses must report tool success before
-their output can supply a successful CLI receipt.
+One final `2>&1` may combine that command's output. Claude Code Bash JSON worker
+starts may also end in the fixed `2>&1 | tail -40` display suffix; only complete
+successful new-terminal receipts can establish a child, with the existing public
+identity and creation-time checks. The collector never executes the pipeline or
+uses its exit status as evidence. Other redirections and compound commands remain
+excluded. Devin exec responses must report tool success before their output can
+supply a successful CLI receipt.
 
 Titles, public identities, summary counts, workspace/project metadata and
 bounded observed states are also cached. A public title can include the start of a first

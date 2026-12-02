@@ -297,7 +297,12 @@ Agents Director custom editor at five-minute zoom and `orca plugin shot`.
   `"$ORCA_CLI_COMMAND"` or `"${ORCA_CLI_COMMAND:-orca}"` command, plain send/reply
   receipts or JSON, and concise worker-start receipts. The variable spellings are
   recognized literally; the collector never reads or expands their values. A
-  single final ` 2>&1` is allowed to combine the same command's output. Other
+  single final ` 2>&1` is allowed to combine the same command's output. Claude Code
+  Bash `worker-start --json` may also end in exactly ` 2>&1 | tail -40`, without
+  attaching an existing terminal. This display suffix still requires complete ready
+  JSON identifying the terminal, task and dispatch, plus the same public session
+  creation bound. Claude's stdout wrapper is accepted; truncated JSON, interrupted
+  tools, failed starts and reused receipts cannot establish a new child. Other
   redirects, command substitutions, wrappers and additional commands are rejected.
   Explicit `--environment local` and
   `--environment=local` follow the CLI's global-flag positions before, within or
@@ -322,7 +327,7 @@ Agents Director custom editor at five-minute zoom and `orca plugin shot`.
   `--json` for complete batches across CLI versions and action/footer formats.
   Read-only audit rows and explicitly replayed JSON results do not prove receipt.
   Receipt header/body claims never provide the sender identity.
-- Compound shells, other redirects, substitutions, failed calls,
+- Apart from that fixed display suffix, compound shells, other redirects, substitutions, failed calls,
   cross-server sends, replay commands, ambiguous ownership and group sends are
   excluded. Both tool phases must have
   matching call and terminal IDs. An unresolved receipt stays in memory for up
