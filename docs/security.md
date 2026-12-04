@@ -34,7 +34,7 @@ for one agent share one navigation operation.
 Orca asks separately for the `agent.tool.before` and `agent.tool.after` hooks.
 The hooks can expose tool arguments and outputs across supported terminal agents.
 Handlers return without rewriting, denying, awaiting or running a command.
-Only recognized direct Orca routing actions are parsed, in memory. No command,
+Only recognized literal Orca routing actions are parsed, in memory. No command,
 body, subject, prompt, environment, raw output or tool call ID is saved by these
 handlers. Successful messages retain a message ID, session endpoints when known,
 stage and times. A verified child retains its parent ID and observed launch time.
@@ -44,7 +44,13 @@ One final `2>&1` may combine that command's output. Claude Code Bash JSON worker
 starts may also end in the fixed `2>&1 | tail -40` display suffix; only complete
 successful new-terminal receipts can establish a child, with the existing public
 identity and creation-time checks. The collector never executes the pipeline or
-uses its exit status as evidence. Other redirections and compound commands remain
+uses its exit status as evidence. Claude Bash also supports one final send after
+literal `&&` or `;` prefixes limited to `cd <absolute path>`, `true`, `false` and
+`git status --short`, with bounded numeric `head`/`tail` display pipes as described
+in reference.md. Only framed Git short-status rows can precede the success receipt;
+arbitrary output producers, extra Orca calls, expansions and shell wrappers remain
+excluded. Compound sends create no attempted arrow before a success receipt, since
+an `&&` branch may never execute. Other redirections and compound commands remain
 excluded. Devin exec responses must report tool success before their output can
 supply a successful CLI receipt.
 

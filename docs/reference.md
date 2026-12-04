@@ -303,7 +303,8 @@ Agents Director custom editor at five-minute zoom and `orca plugin shot`.
   JSON identifying the terminal, task and dispatch, plus the same public session
   creation bound. Claude's stdout wrapper is accepted; truncated JSON, interrupted
   tools, failed starts and reused receipts cannot establish a new child. Other
-  redirects, command substitutions, wrappers and additional commands are rejected.
+  redirects, command substitutions and wrappers are rejected, apart from the
+  bounded Claude Bash send form below.
   Explicit `--environment local` and
   `--environment=local` follow the CLI's global-flag positions before, within or
   after the command path. Other environments, repeated selectors and competing
@@ -327,7 +328,29 @@ Agents Director custom editor at five-minute zoom and `orca plugin shot`.
   `--json` for complete batches across CLI versions and action/footer formats.
   Read-only audit rows and explicitly replayed JSON results do not prove receipt.
   Receipt header/body claims never provide the sender identity.
-- Apart from that fixed display suffix, compound shells, other redirects, substitutions, failed calls,
+- Claude Bash also recognizes one final literal `orchestration send` after `&&`
+  or `;`. Prefixes are limited to `cd <absolute literal path>`, `true`, `false`,
+  and `git status --short` (optionally piped to `head -N` or `head -n N`). The send
+  may end in one `2>&1`, a `tail -N` / `tail -n N` display pipe, or both. Counts
+  are positive integers of at most four digits. There are no following commands,
+  additional Orca calls, substitutions, shell wrappers or arbitrary output
+  producers. Quoted punctuation stays inside its literal argument; escaped and
+  expanded arguments outside the existing direct-call grammar stay unknown.
+  This deliberately excludes chains such as `npm test && orca ...`: merged
+  tool output cannot distinguish an old receipt printed by a preceding command
+  from a send that actually ran. No agent workflow is rewritten to fit this subset.
+  Only leading Git short-status records may precede the existing success receipt.
+  JSON must be complete; a plain compound send must retain its complete first
+  `messageId` line including the newline, with no second receipt header. No
+  receipt is searched for inside arbitrary output. A skipped `&&` send, failed
+  call or display pipe that loses the receipt cannot supply a sender, regardless
+  of the combined shell exit status. These compound calls show no attempted arrow
+  before success, since their send may never execute. The same public tool phases, terminal
+  identity and exact message ID still establish acceptance and retrieval; an
+  implicit destination needs a matching consuming check. This is synthetic
+  registered-hook-to-snapshot regression coverage, not proof that the incident's
+  unavailable raw hooks were delivered, nor live coverage for every provider.
+- Apart from those bounded forms, compound shells, other redirects, substitutions, failed calls,
   cross-server sends, replay commands, ambiguous ownership and group sends are
   excluded. Both tool phases must have
   matching call and terminal IDs. An unresolved receipt stays in memory for up

@@ -1,5 +1,6 @@
-// Recognize one literal Orca invocation. Never evaluate shell syntax or search other
-// commands, quoted prose or a tool's output for an embedded invocation.
+import { compoundSend, compoundOutput } from './compound-send.mjs'
+
+// Recognize literal Orca invocations without evaluating shell input or searching prose.
 const term = /^term_[\da-z-]{1,128}$/i
 const msg = /^msg_(?=[\da-z_-]{1,128}$)[\da-z-]+(?:_[\da-z-]+)*$/i
 const dispatch = /^ctx_[\da-z-]{1,128}$/i
@@ -38,6 +39,17 @@ export function actionOf(event) {
     return
   const input = event.input?.command ?? event.input?.cmd
   if (typeof input !== 'string' || input.length > 65536) return
+  const direct = literalAction(event, input)
+  if (direct) return direct
+  if (event.agent !== 'claude' || event.tool !== 'Bash') return
+  const candidate = compoundSend(input)
+  if (!candidate) return
+  const action = literalAction(event, candidate.command)
+  if (action?.verb === 'send')
+    return { ...action, compound: true, statusOutput: candidate.statusOutput }
+}
+
+function literalAction(event, input) {
   // Only the observed static display suffix is eligible; its action is checked below.
   const tailed = displayTail.test(input)
   const command = tailed ? input.replace(displayTail, '') : input.replace(/[ \t]+2>&1[ \t]*$/, '')
@@ -265,6 +277,10 @@ export function receiptOf(action, event) {
     event.output?.interrupted
   )
     return
+  if (action.compound) {
+    output = compoundOutput(output, action.statusOutput)
+    if (output === undefined) return
+  }
   if (!action.json) {
     if (action.verb === 'worker-start') return plainWorkerReceipt(output)
     if (action.verb === 'send' || action.verb === 'reply') {
@@ -535,6 +551,7 @@ export class RouteEvidence {
       if (
         !ambiguous &&
         action.verb === 'send' &&
+        !action.compound && // An && branch has not necessarily reached its send.
         target &&
         this.now() - at <= TTL &&
         this.owner(target.terminal) === target &&
