@@ -50,7 +50,11 @@ literal `&&` or `;` prefixes limited to `cd <absolute path>`, `true`, `false` an
 in reference.md. Only framed Git short-status rows can precede the success receipt;
 arbitrary output producers, extra Orca calls, expansions and shell wrappers remain
 excluded. Compound sends create no attempted arrow before a success receipt, since
-an `&&` branch may never execute. Other redirections and compound commands remain
+an `&&` branch may never execute. A bare single-line `messageId` without a final
+newline is normal Claude Bash output; it stays in bounded memory and supplies no
+sender or conflict until the same ID is proved by a consuming check at the correct
+recipient. Missing or different check IDs do not prove this receipt complete.
+Other redirections and compound commands remain
 excluded. Devin exec responses must report tool success before their output can
 supply a successful CLI receipt.
 

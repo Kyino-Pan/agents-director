@@ -97,9 +97,11 @@ export function compoundOutput(output, statusOutput) {
     // columns and a space. A receipt-looking filename is still a status record.
     output = output.replace(/^(?:(?:[ MTARCUD][ MTARCUD]|\?\?|!!) [^\r\n]*\r?\n)*/, '')
   }
-  // Plain CLI success must retain its complete header line, including newline.
-  // Never search arbitrary output for a receipt or accept a second candidate.
-  if (!output.startsWith('{') && !/^messageId=[^\r\n]+\r?\n/.test(output)) return
+  // Claude normally removes a final newline, including for a one-line receipt.
+  // A bare EOF id could also be a cut ID prefix: only a same-ID consuming check
+  // may confirm it. Keep the existing multiline and complete JSON paths.
+  const needsCheck = /^messageId=\S+$/.test(output)
+  if (!needsCheck && !output.startsWith('{') && !/^messageId=[^\r\n]+\r?\n/.test(output)) return
   if ((output.match(/^messageId=/gm)?.length ?? 0) > 1) return
-  return output
+  return { output, needsCheck }
 }

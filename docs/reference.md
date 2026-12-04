@@ -340,8 +340,16 @@ Agents Director custom editor at five-minute zoom and `orca plugin shot`.
   tool output cannot distinguish an old receipt printed by a preceding command
   from a send that actually ran. No agent workflow is rewritten to fit this subset.
   Only leading Git short-status records may precede the existing success receipt.
-  JSON must be complete; a plain compound send must retain its complete first
-  `messageId` line including the newline, with no second receipt header. No
+  JSON must be complete; a multiline plain compound send must retain its complete
+  first `messageId` line, with no second receipt header. Claude Bash normally strips
+  the final newline from a single-line CLI receipt. An output consisting only of
+  `messageId=<valid ID>` is therefore retained in memory until a consuming check
+  proves the same ID and the correct recipient. It creates no accepted arrow or
+  sender conflict before that check, even with an explicit terminal destination.
+  Without a matching check within the existing two-minute lifetime, it remains
+  unknown: a cut but syntactically valid ID prefix cannot be distinguished from
+  the normal single-line shape on its own. Other EOF-only headers with extra fields
+  are outside this narrow form. No
   receipt is searched for inside arbitrary output. A skipped `&&` send, failed
   call or display pipe that loses the receipt cannot supply a sender, regardless
   of the combined shell exit status. These compound calls show no attempted arrow

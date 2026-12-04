@@ -11,6 +11,18 @@ const actualShape = 'git status --short | head -5; ' + send + ' 2>&1 | tail -5'
 const accepted = `messageId=${id}\n`
 const checked = `${id} worker_done from term_sender\n  PRIVATE body`
 const wrapped = (stdout) => ({ stdout, stderr: '', interrupted: false, is_error: false })
+const statusSend =
+  'orca orchestration send --from term_sender --to term_receiver --type status --subject "PRIVATE title" --body "PRIVATE body"'
+
+// Claude 2.1.336's normal Bash line handling, from the F1 source evidence.
+// This is a pure contract fixture; neither the client nor a shell command runs.
+function clientStdout(e) {
+  const o = e.trimEnd().length
+  if (o === 0) return ''
+  const r = e.length - e.trimStart().length
+  const g = e.indexOf('\n', o)
+  return e.slice(e.lastIndexOf('\n', r) + 1, g === -1 ? e.length : g)
+}
 
 // Sanitized contract replay, not the incident's unavailable raw public hooks.
 // All identities, inventory and storage are controlled; no live host is called.
@@ -166,6 +178,121 @@ test('literal && chains and individual display wrappers retain the same accepted
   }
 })
 
+test('normal Claude single-line status receipt preserves direct and cd && send endpoints and separate times', async (t) => {
+  const stdout = clientStdout(accepted)
+  assert.equal(stdout, `messageId=${id}`)
+  for (const command of [statusSend, `cd "${process.cwd()}" && ` + statusSend]) {
+    const f = await fixture(t)
+    try {
+      const finish = f.begin(command)
+      f.now = NOW + 617
+      finish({ ...wrapped(stdout), isImage: false, noOutputExpected: false })
+      const pending = await f.snapshot()
+      if (command === statusSend) assert.equal(pending.messages[0]?.type, 'Send accepted')
+      else assert.deepEqual(pending.messages, [])
+      f.now = NOW + 13092
+      f.check(`${id} status from term_sender\n  PRIVATE body`)
+      for (const hide of [false, true]) {
+        const snapshot = await f.snapshot(hide)
+        const sender = snapshot.agents.find((a) => a.sessionId === 'sender')
+        const receiver = snapshot.agents.find((a) => a.sessionId === 'receiver')
+        assert.equal(receiver.parentId, sender.id)
+        assert.equal(receiver.spawnedAt, NOW - 4000)
+        assert.equal(snapshot.messages.length, 1)
+        assert.deepEqual(
+          snapshot.messages.map(({ id, from, to, type, at, deliveredAt }) => ({
+            id,
+            from,
+            to,
+            type,
+            at,
+            deliveredAt
+          })),
+          [
+            {
+              id: 'public-mail:' + id,
+              from: sender.id,
+              to: receiver.id,
+              type: 'Mailbox received',
+              at: NOW + 617,
+              deliveredAt: NOW + 13092
+            }
+          ]
+        )
+      }
+    } finally {
+      await f.close()
+    }
+  }
+})
+
+test('an EOF-only compound id needs its matching consuming check and retains its original send time', async (t) => {
+  const f = await fixture(t)
+  try {
+    const command = `cd "${process.cwd()}" && ` + statusSend
+    f.begin(command)(wrapped(clientStdout(accepted)))
+    assert.deepEqual((await f.snapshot()).messages, [])
+    f.now += 1000
+    f.check(checked, 'orca orchestration check --terminal term_receiver --peek')
+    assert.deepEqual((await f.snapshot()).messages, [])
+    f.check('msg_other status from term_sender\n  PRIVATE body')
+    let snapshot = await f.snapshot()
+    assert.equal(snapshot.messages.length, 1)
+    assert.equal(snapshot.messages[0].from, null)
+    assert.equal(snapshot.messages[0].id, 'public-mail:msg_other')
+    f.now += 1000
+    f.check(`${id} status from term_sender\n  PRIVATE body`)
+    const original = (await f.snapshot()).messages.find((m) => m.id.endsWith(id))
+    assert.equal(original.type, 'Mailbox received')
+    assert.equal(original.at, NOW)
+    assert.equal(original.deliveredAt, NOW + 2000)
+    f.now += 1000
+    f.begin(command)(wrapped(clientStdout(accepted)))
+    f.now += 1000
+    f.check(`${id} status from term_sender\n  PRIVATE body`)
+    snapshot = await f.snapshot()
+    assert.deepEqual(
+      snapshot.messages.find((m) => m.id.endsWith(id)),
+      original
+    )
+  } finally {
+    await f.close()
+  }
+})
+
+test('an unconfirmed EOF id cannot revoke or weaken a proved sender in either hook order', async (t) => {
+  for (const provedFirst of [false, true]) {
+    const f = await fixture(t)
+    try {
+      f.add('claude', 'term_other', 'other')
+      await f.refresh()
+      const proved = () => f.begin(statusSend)(wrapped(accepted))
+      const unconfirmed = () =>
+        f.begin('true && ' + statusSend.replace('--from term_sender', '--from term_other'), {
+          terminalId: 'term_other'
+        })(wrapped(clientStdout(accepted)))
+      if (provedFirst) proved()
+      else unconfirmed()
+      f.now += 1000
+      if (provedFirst) unconfirmed()
+      else proved()
+      let message = (await f.snapshot()).messages[0]
+      assert.equal(message.type, 'Send accepted')
+      assert.equal(message.from, 'public:["w","claude","sender"]')
+      assert.equal(message.senderConflict, undefined)
+      f.now += 1000
+      f.check(`${id} status from term_sender\n  PRIVATE body`)
+      message = (await f.snapshot()).messages[0]
+      assert.equal(message.type, 'Mailbox received')
+      assert.equal(message.from, 'public:["w","claude","sender"]')
+      assert.equal(message.at, NOW + (provedFirst ? 0 : 1000))
+      assert.equal(message.deliveredAt, NOW + 2000)
+    } finally {
+      await f.close()
+    }
+  }
+})
+
 test('short-status output and quoted shell punctuation cannot supply a message id', async (t) => {
   for (const json of [false, true]) {
     const f = await fixture(t)
@@ -237,7 +364,10 @@ test('a skipped && send, failed tool, truncated or ambiguous receipt cannot esta
     [actualShape, wrapped('error: send failed\n')],
     [actualShape, wrapped('Next: end your turn\n')],
     [actualShape, wrapped('messageId=\n')],
-    [actualShape, wrapped(accepted.trimEnd())],
+    [actualShape, wrapped(accepted.trimEnd().slice(0, -1))], // valid ID prefix, not the checked ID
+    [actualShape, wrapped('messageId=msg_')],
+    [actualShape, wrapped(accepted.trimEnd() + ' lifecycle=')],
+    [actualShape, wrapped('messageId=msg_fixture_[truncated]')],
     [actualShape, wrapped(accepted + 'messageId=msg_other\n')],
     [actualShape, wrapped('PRIVATE log line\n' + accepted)],
     [actualShape, { ...wrapped(accepted), is_error: true }],

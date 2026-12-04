@@ -263,6 +263,7 @@ function plainWorkerReceipt(output) {
 
 export function receiptOf(action, event) {
   let output = event.output?.stdout ?? event.output
+  let needsCheck = false
   if (event.agent === 'devin' && event.tool === 'exec') {
     // Devin's documented PostToolUse tool_response is passed through by Orca.
     // A tool failure must not turn receipt-looking output into routing evidence.
@@ -278,14 +279,17 @@ export function receiptOf(action, event) {
   )
     return
   if (action.compound) {
-    output = compoundOutput(output, action.statusOutput)
-    if (output === undefined) return
+    const receipt = compoundOutput(output, action.statusOutput)
+    if (!receipt) return
+    output = receipt.output
+    needsCheck = receipt.needsCheck
   }
   if (!action.json) {
     if (action.verb === 'worker-start') return plainWorkerReceipt(output)
     if (action.verb === 'send' || action.verb === 'reply') {
       const id = /^messageId=(\S+)(?=\s|$)/.exec(output)?.[1]
-      if (id && msg.test(id) && id !== action.replyTo) return { id }
+      if (id && msg.test(id) && id !== action.replyTo)
+        return { id, ...(needsCheck && { needsCheck }) }
     }
     if (action.verb === 'check') {
       if (action.full) return fullMailboxReceipt(output)
@@ -428,15 +432,23 @@ export class RouteEvidence {
       // A direct terminal can be cleared while mail waits. Its check must still
       // belong to the same observed session before it can upgrade this arrow.
       if (term.test(action.target) && !target) return
-      if (this.excludeConflictingSender(receipt.id, source)) return
+      if (!receipt.needsCheck && this.excludeConflictingSender(receipt.id, source)) return
       const prior = this.accepted.get(receipt.id)
-      if (prior) {
-        if (prior.target?.id !== target?.id) prior.ambiguous = true
+      // An EOF-only candidate cannot weaken an already proved acceptance.
+      if (receipt.needsCheck && prior && !prior.needsCheck) return
+      if (prior && (receipt.needsCheck || !prior.needsCheck)) {
+        if (prior.target?.id !== target?.id || prior.source.id !== source.id) prior.ambiguous = true
         return
       }
-      const send = { source, target, at: this.now() }
+      const send = {
+        source,
+        target,
+        at: this.now(),
+        ...(receipt.needsCheck && { needsCheck: true })
+      }
       remember(this.accepted, receipt.id, send)
-      if (target && !this.received.has(receipt.id)) this.message(receipt.id, send, target)
+      if (target && !send.needsCheck && !this.received.has(receipt.id))
+        this.message(receipt.id, send, target)
       this.confirm(receipt.id)
     }
   }
@@ -448,7 +460,7 @@ export class RouteEvidence {
     if (!recorded?.senderConflict) {
       if (
         (!recorded?.from || recorded.from === source.id) &&
-        (!pending || pending.source.id === source.id)
+        (!pending || pending.needsCheck || pending.source.id === source.id)
       )
         return false
       this.store.message({ id: key, senderConflict: true, at: this.now() })
@@ -458,7 +470,8 @@ export class RouteEvidence {
   }
 
   reconcileRestoredSenders() {
-    for (const [id, send] of this.accepted) this.excludeConflictingSender(id, send.source)
+    for (const [id, send] of this.accepted)
+      if (!send.needsCheck) this.excludeConflictingSender(id, send.source)
   }
 
   message(id, send, target, deliveredAt) {
@@ -502,6 +515,7 @@ export class RouteEvidence {
       return
     }
     if (Math.abs(check.at - send.at) > TTL || (send.target && send.target !== check.source)) return
+    if (send.needsCheck && this.excludeConflictingSender(id, send.source)) return
     this.message(id, send, check.source, check.at)
     this.accepted.delete(id)
     this.received.delete(id)
